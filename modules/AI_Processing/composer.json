@@ -1,0 +1,16 @@
+{
+    "name": "modules/ai-processing",
+    "description": "Knowledge Hub AI Processing module",
+    "autoload": {
+        "psr-4": {
+            "Modules\\AI_Processing\\": "app/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Modules\\AI_Processing\\Providers\\AIProcessingServiceProvider"
+            ]
+        }
+    }
+}

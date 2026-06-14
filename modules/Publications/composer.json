@@ -1,0 +1,16 @@
+{
+    "name": "modules/publications",
+    "description": "Knowledge Hub Publications module",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Publications\\": "app/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Modules\\Publications\\Providers\\PublicationsServiceProvider"
+            ]
+        }
+    }
+}
