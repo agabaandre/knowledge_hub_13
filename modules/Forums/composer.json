@@ -1,0 +1,16 @@
+{
+    "name": "modules/forums",
+    "description": "Knowledge Hub Forums module",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Forums\\": "app/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Modules\\Forums\\Providers\\ForumsServiceProvider"
+            ]
+        }
+    }
+}

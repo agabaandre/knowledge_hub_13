@@ -13,7 +13,7 @@ class ModuleManager
     {
         $cacheEnabled = config('module.cache.enabled', true);
 
-        if ($cacheEnabled && ! app()->runningInConsole()) {
+        if ($cacheEnabled && app()->isBooted() && ! app()->runningInConsole()) {
             return Cache::remember(
                 config('module.cache.key'),
                 config('module.cache.lifetime'),

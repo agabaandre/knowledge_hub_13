@@ -1,0 +1,16 @@
+{
+    "name": "modules/communities",
+    "description": "Knowledge Hub Communities module",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Communities\\": "app/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Modules\\Communities\\Providers\\CommunitiesServiceProvider"
+            ]
+        }
+    }
+}

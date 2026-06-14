@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\View\Composers\FrontNavComposer;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -14,14 +16,21 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        $prefix = rtrim((string) config('hub.url_prefix', ''), '/');
-
-        if ($prefix !== '') {
-            URL::forceRootUrl(rtrim((string) config('app.url'), '/'));
-        }
-
         if (config('app.url')) {
             URL::forceRootUrl((string) config('app.url'));
         }
+
+        View::composer([
+            'layouts.front',
+            'layouts.search',
+            'layouts.minimal',
+            'layouts.dashboard',
+            'home::*',
+            'search::*',
+            'publications::*',
+            'forums::*',
+            'communities::*',
+            'pages.*',
+        ], FrontNavComposer::class);
     }
 }

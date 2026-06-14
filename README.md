@@ -47,7 +47,9 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Open: **http://localhost/knowledge_hub/**
+Open: **http://localhost:8082/knowledge_hub/**
+
+> Port **80** is often already used by Apache (e.g. Homebrew `http://localhost/knowledge_hub/`). Docker defaults to **8082** instead. Override with `APP_PORT=8083 docker compose up -d` if needed.
 
 ### Local MySQL (host)
 

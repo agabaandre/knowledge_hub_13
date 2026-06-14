@@ -1,0 +1,16 @@
+{
+    "name": "modules/home",
+    "description": "Knowledge Hub Home module",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Home\\": "app/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Modules\\Home\\Providers\\HomeServiceProvider"
+            ]
+        }
+    }
+}
