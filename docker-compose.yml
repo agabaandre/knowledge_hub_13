@@ -1,0 +1,153 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: khub13_redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT_FORWARD:-6381}:6379"
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.12
+    container_name: khub13_meilisearch
+    restart: unless-stopped
+    environment:
+      MEILI_ENV: ${MEILI_ENV:-development}
+      MEILI_MASTER_KEY: ${MEILISEARCH_KEY:-masterKey}
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - khub13_meilisearch_data:/meili_data
+    ports:
+      - "${MEILISEARCH_PORT_FORWARD:-7701}:7700"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--spider", "http://127.0.0.1:7700/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: khub13_app
+    restart: unless-stopped
+    working_dir: /var/www/html
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - .:/var/www/html
+      - khub13_storage:/var/www/html/storage
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DOCKER: "true"
+      APP_ENV: ${APP_ENV:-local}
+      APP_DEBUG: ${APP_DEBUG:-true}
+      APP_URL: ${APP_URL:-http://localhost/knowledge_hub}
+      DB_CONNECTION: mysql
+      DB_HOST: ${DB_HOST:-host.docker.internal}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_DATABASE: ${DB_DATABASE:-knowledge_hub}
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-password}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      CACHE_STORE: redis
+      SESSION_DRIVER: redis
+      QUEUE_CONNECTION: redis
+      SCOUT_DRIVER: meilisearch
+      SCOUT_QUEUE: "true"
+      MEILISEARCH_HOST: http://meilisearch:7700
+      MEILISEARCH_KEY: ${MEILISEARCH_KEY:-masterKey}
+      RUN_MIGRATIONS: "false"
+    depends_on:
+      redis:
+        condition: service_started
+      meilisearch:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit((int)!@fsockopen(\"127.0.0.1\", 9000));'"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+      start_period: 90s
+
+  nginx:
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile
+    image: khub13_nginx:1.27
+    container_name: khub13_nginx
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-80}:80"
+    volumes:
+      - .:/var/www/html:ro
+      - khub13_storage:/var/www/html/storage:ro
+    depends_on:
+      app:
+        condition: service_healthy
+
+  queue:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: khub13_queue
+    restart: unless-stopped
+    working_dir: /var/www/html
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - .:/var/www/html
+      - khub13_storage:/var/www/html/storage
+    command: php artisan queue:work redis --sleep=3 --tries=3 --timeout=120
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DOCKER: "true"
+      DB_HOST: ${DB_HOST:-host.docker.internal}
+      DB_DATABASE: ${DB_DATABASE:-knowledge_hub}
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-password}
+      REDIS_HOST: redis
+      QUEUE_CONNECTION: redis
+      MEILISEARCH_HOST: http://meilisearch:7700
+    depends_on:
+      app:
+        condition: service_started
+      redis:
+        condition: service_started
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: khub13_scheduler
+    restart: unless-stopped
+    working_dir: /var/www/html
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - .:/var/www/html
+      - khub13_storage:/var/www/html/storage
+    command: sh -c "while true; do php artisan schedule:run --verbose --no-interaction; sleep 60; done"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DOCKER: "true"
+      DB_HOST: ${DB_HOST:-host.docker.internal}
+      DB_DATABASE: ${DB_DATABASE:-knowledge_hub}
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-password}
+      REDIS_HOST: redis
+    depends_on:
+      app:
+        condition: service_started
+
+volumes:
+  khub13_meilisearch_data:
+  khub13_storage:
